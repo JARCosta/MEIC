@@ -1,0 +1,275 @@
+
+
+
+
+
+
+of ⁨11⁩
+
+
+
+
+SOLUÇÃO – NÃO PUBLICAR!!!
+Bases de Dados 2024/2025
+Projecto - Entrega 2
+Grading
+Todas as respostas/categorias cotadas de 0-5 segundo a classe:
+0: Não-resposta – o avaliado não respondeu ou deu uma resposta incompreensível para a questão
+que lhe foi colocada.
+1: Pobre – o avaliado revela erros graves que indicam um conhecimento muito limitado ou
+parcialmente distorcido da matéria em avaliação
+2: Insuficiente – apesar de a resposta do avaliado conter elementos ou componentes certos, não
+evidenciou ter adquirido o essencial/a maior parte da competência em avaliação
+3: Suficiente – apesar de serem visíveis erros significativos ou por não ter respondido à questão na
+totalidade, percebe-se que o examinado adquiriu o essencial da competência em avaliação
+4: Bom – resposta mostra que o avaliado, embora podendo ser visíveis erros ou omissões, terá
+adquirido na totalidade ou quase totalidade a competência em avaliação
+5: Excelente – resposta mostra que o avaliado adquiriu na totalidade a competência em avaliação;
+quaisquer erros são lapsos insignificantes
+Podem ser dados meios pontos, quando a resposta não é claramente classificável numa das classes
+acima e fica a meio
+1. Restrições de Integridade [3.0]
+RI-1 Aquando do check-in (i.e. quando se define o assento em bilhete) a classe do bilhete tem de
+corresponder à classe do assento e o aviao do assento tem de corresponder ao aviao do voo
+[1.0]
+CREATE OR REPLACE FUNCTION verificar_assento_bilhete() RETURNS TRIGGER AS
+$$
+BEGIN
+IF NEW.lugar IS NOT NULL THEN
+IF NOT EXISTS (
+SELECT * FROM assento WHERE lugar = NEW.lugar
+AND no_serie = NEW.no_serie
+AND prim_classe = NEW.prim_classe
+) THEN
+RAISE EXCEPTION 'Assento não é da classe do bilhete';
+END IF;
+IF NOT EXISTS (
+SOLUÇÃO – NÃO PUBLICAR!!!
+SELECT * FROM assento a JOIN voo v USING (no_serie)
+WHERE v.id = NEW.voo_id AND a.lugar = NEW.lugar
+AND a.no_serie = NEW.no_serie
+) THEN
+RAISE EXCEPTION 'Assento não é do avião do voo do bilhete';
+END IF;
+END IF;
+RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER trg_verificar_assento AFTER UPDATE ON bilhete
+FOR EACH ROW EXECUTE FUNCTION verificar_assento_bilhete();
+Critérios de Correcção
+Avaliar de 0-5, descontando de acordo com os seguintes aspetos:
+● Operação:
+○ INSERT em vez de UPDATE: -0.5
+○ INSERT além de UPDATE: -0.25
+● Granularidade:
+○ FOR EACH STATEMENT em vez de ROW: -0.5
+● Timing:
+○ INSTEAD OF em vez de AFTER (ou BEFORE que é igualmente aceitável): -0.5
+● Execução:
+○ Não lança exceção (mas faz o pretendido): -1
+○ Não produz mensagens separadas para os dois tipos de erro: -0.5
+● Sintaxe (i.e., não corre no PostgreSQL):
+○ Erros menores facilmente identificáveis: -0.5
+○ Erros graves: -1
+● Semântica (i.e., não faz o pretendido):
+○ Descontar 0.5-4 de acordo com o quão longe da funcionalidade pretendida estiver
+● Complexidade:
+○ Descontar 0.5-1 por complexidade desnecessária (e.g., JOINS redundantes) de acordo
+com o grau de complexidade
+● Nota mínima: 1, se o código for incompreensível e/ou não fizer de todo o pretendido; 0 apenas
+em caso de não-resposta
+RI-2 O número de bilhetes de cada classe vendidos para cada voo não pode exceder a capacidade
+(i.e., número de assentos) do avião para essa classe [1.0]
+CREATE OR REPLACE FUNCTION verificar_capacidade_classe() RETURNS TRIGGER AS
+$$
+SOLUÇÃO – NÃO PUBLICAR!!!
+DECLARE bilhetes INTEGER;
+DECLARE assentos INTEGER;
+BEGIN
+SELECT COUNT(*) INTO bilhetes FROM bilhete WHERE voo_id = NEW.voo_id
+AND prim_classe = NEW.prim_classe;
+SELECT COUNT(*) INTO assentos FROM assento WHERE no_serie = NEW.no_serie
+AND prim_classe = NEW.prim_classe;
+IF bilhetes > assentos THEN
+RAISE EXCEPTION 'Já não há assento disponíveis da classe pretendida';
+END IF;
+RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER trg_verificar_capacidade AFTER INSERT ON bilhete
+FOR EACH ROW EXECUTE FUNCTION verificar_capacidade_classe();
+Critérios de Correcção
+Avaliar de 0-5, descontando de acordo com os seguintes aspetos:
+● Operação:
+○ UPDATE em vez de INSERT: -0.5
+○ UPDATE além de INSERT: não descontar (é plausível mudar a classe de um bilhete)
+● Granularidade:
+○ FOR EACH STATEMENT em vez de ROW: -0.5 se o código for baseado apenas numa linha;
+-0.25 se o código for adequado a STATEMENT (i.e. se for feita uma contagem de primeira
+e segunda classe e não apenas da classe da linha inserida)
+● Timing:
+○ INSTEAD OF em vez de AFTER (ou BEFORE que é igualmente aceitável): -0.5
+● Execução:
+○ Não lança exceção (mas faz o pretendido): -1
+● Sintaxe (i.e., não corre no PostgreSQL):
+○ Erros menores facilmente identificáveis: -0.5
+○ Erros graves: -1
+● Semântica (i.e., não faz o pretendido):
+○ Descontar 0.5-4 de acordo com o quão longe da funcionalidade pretendida estiver
+● Complexidade:
+○ Descontar 0.5-1 por complexidade desnecessária (e.g., JOINS redundantes) de acordo
+com o grau de complexidade
+● Nota mínima: 1, se o código for incompreensível e/ou não fizer de todo o pretendido; 0 apenas
+em caso de não-resposta
+SOLUÇÃO – NÃO PUBLICAR!!!
+RI-3 A hora da venda tem de ser anterior à hora de partida de todos os voos para os quais foram
+comprados bilhetes na venda [1.0]
+CREATE OR REPLACE FUNCTION verificar_hora_venda() RETURNS TRIGGER AS
+$$
+DECLARE hora_venda TIMESTAMP;
+DECLARE hora_voo TIMESTAMP;
+BEGIN
+SELECT hora INTO hora_venda FROM venda
+WHERE codigo_reserva = NEW.codigo_reserva;
+SELECT hora_partida INTO hora_voo FROM voo
+WHERE id = NEW.voo_id;
+IF hora_voo <= hora_venda THEN
+RAISE EXCEPTION 'Impossível comprar bilhete para voo que já partiu';
+END IF;
+RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER trg_verificar_hora_venda AFTER INSERT ON bilhete
+FOR EACH ROW EXECUTE FUNCTION verificar_hora_venda();
+Critérios de Correcção
+Avaliar de 0-5, descontando de acordo com os seguintes aspetos:
+● Operação:
+○ UPDATE em vez de INSERT: -0.5
+○ UPDATE além de INSERT: -0.25
+● Granularidade:
+○ FOR EACH STATEMENT em vez de ROW: -0.5
+● Timing:
+○ INSTEAD OF em vez de AFTER (ou BEFORE que é igualmente aceitável): -0.5
+● Execução:
+○ Não lança exceção (mas faz o pretendido): -1
+● Sintaxe (i.e., não corre no PostgreSQL):
+○ Erros menores facilmente identificáveis: -0.5
+○ Erros graves: -1
+● Semântica (i.e., não faz o pretendido):
+○ Descontar 0.5-4 de acordo com o quão longe da funcionalidade pretendida estiver
+● Complexidade:
+SOLUÇÃO – NÃO PUBLICAR!!!
+○ Descontar 0.5-1 por complexidade desnecessária (e.g., JOINS redundantes) de acordo
+com o grau de complexidade
+● Nota mínima: 1, se o código for incompreensível e/ou não fizer de todo o pretendido; 0 apenas
+em caso de não-resposta
+2. Preenchimento da Base de Dados [1.0]
+Critérios de Correcção
+Avaliar de 0-5, separadamente, cada um dos seguintes aspetos:
+● Cobertura / cumprimento dos requisitos do enunciado.
+○ Não é necessário analisar tabela-a-tabela exaustivamente. Basta verificar se a vista
+materializada tem um número razoável de linhas e se os resultados das queries OLAP e
+dos pedidos da app têm bom aspeto.
+● Queries
+○ Descontar -1.25 por cada query que não produzir um resultado não vazio (para este
+efeito, usar as queries das soluções, caso as queries do grupo estejam erradas)
+● Qualidade
+○ Esforço investido pelo grupo na qualidade dos dados (e.g. dados realistas)
+3. Desenvolvimento de Aplicação [6.0]
+Critérios de Correcção
+Avaliar de 0-5 cada um dos endpoints individualmente, descontando de acordo com os seguintes
+critérios:
+● Implementação
+○ O endpoint não corre / dá erro quando testado via Bruno: -1
+● Funcionalidade
+○ O endpoint não produz o resultado esperado: Descontar 1-4 dependendo do quão longe
+estiver do pretendido (será necessário avaliar no código caso o endpoint não corra mas
+eles tenham feito alguma implementação)
+● Usabilidade
+○ Não fazem verificação de inputs: -1
+○ Fazem verificação mas não produzem código de erro HTTP adequado: -0.5
+○ Não produzem um output JSON bem estruturado (respeitando a hierarquia dos dados):
+-0.5
+○ Uso incorreto dos métodos HTTP (e.g., POST para leitura): -1
+● Transações
+○ Uso desadequado de transações: não usam o WITH para englobar a conexão numa
+transação (ou se usam fazem processamento de inputs à parte) NEM englobam o código
+numa transação explícita: -1
+SOLUÇÃO – NÃO PUBLICAR!!!
+● Injeção de SQL
+○ Se não usam prepared statements parametrizadas (como na app do Lab10) mas fazem
+concatenação direta de inputs: -1
+● Código da aplicação bem estruturado
+○ Cada call deve corresponder a uma função essencialmente auto-contida (que precisam
+de verificar para avaliar o ponto anterior); caso não esteja descontar 0.5-1.5
+dependendo do quão desorganizado estiver o código
+● Nota mínima: 2 se o endpoint tem a funcionalidade pretendida (mesmo que tenham falhas em
+todas as categorias); 1 se não tem mas fizeram algum esforço para o implementar; 0 apenas se
+não fizeram nada de palpável
+4. Vistas [2.0]
+DROP MATERIALIZED VIEW IF EXISTS estatisticas_voos;
+CREATE MATERIALIZED VIEW estatisticas_voos AS
+(
+SELECT v.no_serie AS no_serie, hora_partida,
+ap.cidade AS cidade_partida, ap.pais AS pais_partida,
+ac.cidade AS cidade_chegada, ac.pais AS pais_chegada,
+EXTRACT(YEAR FROM hora_partida)::INTEGER AS ano,
+EXTRACT(MONTH FROM hora_partida)::INTEGER AS mes,
+EXTRACT(DAY FROM hora_partida)::INTEGER AS dia_do_mes,
+EXTRACT(DOW FROM hora_partida)::INTEGER AS dia_da_semana,
+COUNT(DISTINCT b1.id) AS passageiros_1c,
+COUNT(DISTINCT b2.id) AS passageiros_2c,
+COUNT(DISTINCT a1.lugar) AS assentos_1c,
+COUNT(DISTINCT a2.lugar) AS assentos_2c,
+SUM(b1.preco) AS vendas_1c,
+SUM(b2.preco) AS vendas_2c
+FROM voo v JOIN aeroporto ap ON (ap.codigo=partida)
+JOIN aeroporto ac ON (ac.codigo=chegada)
+LEFT JOIN bilhete b1 ON (b1.voo_id=v.id AND b1.prim_classe)
+LEFT JOIN bilhete b2 ON (b2.voo_id=v.id AND NOT b2.prim_classe)
+LEFT JOIN assento a1 ON (a1.no_serie=v.no_serie AND a1.prim_classe)
+LEFT JOIN assento a2 ON (a2.no_serie=v.no_serie AND NOT a2.prim_classe)
+GROUP BY v.id, v.no_serie, hora_partida, ap.cidade, ap.pais,
+ac.cidade, ac.pais
+);
+Critérios de Correcção
+Avaliar de 0-5 descontando de acordo com os seguintes critérios:
+● Sintaxe:
+○ Não corre: -1
+● Semântica:
+SOLUÇÃO – NÃO PUBLICAR!!!
+○ Não usam aliases para atribuir os nomes especificados a todas as colunas: -0.5
+○ Não devolvem (todas) as colunas esperadas: descontar 1-2 dependendo da escala
+○ Inclui mais atributos (redundantes) no GROUP BY: -0.25
+○ GROUP BY resulta num agrupamento errado: -1
+○ Nota: os typecasts explícitos na solução não são obrigatórios pelo que a sua ausência
+não deve ser penalizada
+● Complexidade:
+○ Query mais complexa do que necessário: descontar 0.5-1 dependendo da complexidade
+● Nota mínima: 2 se o código da vista é minimamente próximo do esperado (mesmo que tenha
+algumas falhas em todas as categorias); 1 se existe código mas não faz sentido; 0 apenas se não
+fizeram nada de palpável
+5. Análise de Dados (SQL e OLAP) [5.0]
+1. Determinar a(s) rota(s) que tem/têm a maior procura para efeitos de aumentar a frequência de
+voos dessa(s) rota(s). Entende-se por rota um trajeto aéreo entre quaisquer duas cidades,
+independentemente do sentido (e.g., voos Lisboa-Paris e Paris-Lisboa contam para a mesma
+rota). Considera-se como indicador da procura de uma rota o preenchimento médio dos aviões
+(i.e., o rácio entre o número total de passageiros e a capacidade total do avião) no último ano.
+[1.25]
+Solução 1 [cotação total]
+SELECT CONCAT(LEAST(cidade_partida,cidade_chegada),'-',
+GREATEST(cidade_partida,cidade_chegada)) AS rota
+FROM estatisticas_voos e1 WHERE
+hora_partida BETWEEN CURRENT_DATE-INTERVAL '1 year' AND CURRENT_DATE
+GROUP BY CONCAT(LEAST(cidade_partida,cidade_chegada),'-',
+GREATEST(cidade_partida,cidade_chegada))
+HAVING AVG((passageiros_1c+passageiros_2c)*1.0/(assentos_1c+assentos_2c))
+>= ALL (
+SELECT AVG((passageiros_1c+passageiros_2c)*1.0/(assentos_1c+assentos_2c))
+FROM estatisticas_voos WHERE
+hora_partida BETWEEN CURRENT_DATE-INTERVAL '1 year' AND CURRENT DATE
+GROUP BY LEAST(cidade_partida,cidade_chegada),
+GREATEST(cidade_partida,cidade_chegada)
+);
+Solução 2 [cotação total]

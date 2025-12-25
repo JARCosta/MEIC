@@ -1,0 +1,38 @@
+codigo,nome,cidade,pais
+LHR,Heathrow Airport,London,United Kingdom
+LGW,Gatwick Airport,London,United Kingdom
+CDG,Charles de Gaulle Airport,Paris,France
+ORY,Orly Airport,Paris,France
+FRA,Frankfurt Airport,Frankfurt,Germany
+AMS,Amsterdam Schiphol Airport,Amsterdam,Netherlands
+MAD,Adolfo Suárez Madrid–Barajas Airport,Madrid,Spain
+BCN,Barcelona–El Prat Airport,Barcelona,Spain
+FCO,Leonardo da Vinci–Fiumicino Airport,Rome,Italy
+MXP,Malpensa Airport,Milan,Italy
+ZRH,Zürich Airport,Zürich,Switzerland
+CPH,Copenhagen Airport,Copenhagen,Denmark
+MAN,Manchester Airport,Manchester,United Kingdom
+EDI,Edinburgh Airport,Edinburgh,United Kingdom
+BHX,Birmingham Airport,Birmingham,United Kingdom
+NCE,Nice Côte d'Azur Airport,Nice,France
+MRS,Marseille Provence Airport,Marseille,France
+MUC,Munich Airport,Munich,Germany
+TXL,Tegel Airport,Berlin,Germany
+HAM,Hamburg Airport,Hamburg,Germany
+AGP,Málaga Airport,Málaga,Spain
+PMI,Palma de Mallorca Airport,Palma,Spain
+LIN,Linate Airport,Milan,Italy
+VCE,Venice Marco Polo Airport,Venice,Italy
+NAP,Naples International Airport,Naples,Italy
+ARN,Stockholm Arlanda Airport,Stockholm,Sweden
+OSL,Oslo Gardermoen Airport,Oslo,Norway
+HEL,Helsinki Airport,Helsinki,Finland
+PRG,Václav Havel Airport Prague,Prague,Czech Republic
+BUD,Budapest Ferenc Liszt International Airport,Budapest,Hungary
+WAW,Warsaw Chopin Airport,Warsaw,Poland
+VIE,Vienna International Airport,Vienna,Austria
+DUB,Dublin Airport,Dublin,Ireland
+BRU,Brussels Airport,Brussels,Belgium
+LIS,Lisbon Portela Airport,Lisbon,Portugal
+OPO,Francisco de Sá Carneiro Airport,Porto,Portugal
+ATH,Athens International Airport,Athens,Greece
